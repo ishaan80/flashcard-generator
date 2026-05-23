@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard Generator — Automated Product Launch Strategy</title>
+<style>
+  :root {
+    --bg: #0f172a; --surface: #1e293b; --surface2: #263248;
+    --accent: #6366f1; --accent2: #818cf8; --green: #10b981;
+    --amber: #f59e0b; --red: #ef4444; --pink: #ec4899;
+    --sky: #0ea5e9; --text: #f1f5f9; --muted: #94a3b8;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; }
+
+  /* NAV */
+  nav { position: sticky; top: 0; z-index: 100; background: rgba(15,23,42,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid #1e293b; padding: 0 2rem; display: flex; align-items: center; gap: 2rem; height: 56px; }
+  nav .logo { font-weight: 800; font-size: 1.1rem; color: var(--accent2); white-space: nowrap; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 0.85rem; font-weight: 500; transition: color .2s; white-space: nowrap; }
+  nav a:hover { color: var(--text); }
+
+  /* HERO */
+  .hero { text-align: center; padding: 5rem 2rem 3rem; max-width: 860px; margin: 0 auto; }
+  .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 900; line-height: 1.15; margin-bottom: 1rem; }
+  .hero h1 span { color: var(--accent2); }
+  .hero p { font-size: 1.15rem; color: var(--muted); max-width: 600px; margin: 0 auto 2rem; }
+  .badge-row { display: flex; gap: .75rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2rem; }
+  .badge { background: var(--surface); border: 1px solid #334155; border-radius: 999px; padding: .3rem 1rem; font-size: .8rem; font-weight: 600; }
+  .badge.green { border-color: var(--green); color: var(--green); }
+  .badge.accent { border-color: var(--accent); color: var(--accent2); }
+  .badge.amber { border-color: var(--amber); color: var(--amber); }
+
+  /* SECTION */
+  section { max-width: 1100px; margin: 0 auto; padding: 3rem 2rem; }
+  .section-label { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent2); margin-bottom: .5rem; }
+  h2 { font-size: 1.7rem; font-weight: 800; margin-bottom: .5rem; }
+  h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: .5rem; color: var(--text); }
+  p.lead { color: var(--muted); margin-bottom: 2rem; font-size: 1rem; }
+  hr.divider { border: none; border-top: 1px solid #1e293b; margin: 3rem 0; }
+
+  /* CARDS GRID */
+  .grid { display: grid; gap: 1.25rem; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+  .card { background: var(--surface); border: 1px solid #334155; border-radius: var(--radius); padding: 1.5rem; }
+  .card.accent-border { border-color: var(--accent); }
+  .card.green-border { border-color: var(--green); }
+  .card.amber-border { border-color: var(--amber); }
+  .card.sky-border { border-color: var(--sky); }
+  .card-icon { font-size: 1.8rem; margin-bottom: .75rem; }
+  .card h3 { margin-bottom: .4rem; }
+  .card p { font-size: .9rem; color: var(--muted); line-height: 1.55; }
+
+  /* CHANNEL CARDS */
+  .channel-card { background: var(--surface); border-radius: var(--radius); border: 1px solid #334155; overflow: hidden; }
+  .channel-header { padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 1rem; }
+  .channel-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+  .channel-icon.purple { background: rgba(99,102,241,.2); }
+  .channel-icon.green { background: rgba(16,185,129,.2); }
+  .channel-icon.sky { background: rgba(14,165,233,.2); }
+  .channel-meta { flex: 1; }
+  .channel-meta h3 { margin: 0 0 .2rem; font-size: 1rem; }
+  .channel-meta .sub { font-size: .8rem; color: var(--muted); }
+  .channel-status { font-size: .75rem; font-weight: 600; padding: .2rem .7rem; border-radius: 999px; }
+  .channel-status.launch { background: rgba(16,185,129,.15); color: var(--green); border: 1px solid var(--green); }
+  .channel-status.tier2 { background: rgba(245,158,11,.12); color: var(--amber); border: 1px solid var(--amber); }
+  .channel-body { padding: 0 1.5rem 1.5rem; }
+  .step-list { list-style: none; padding: 0; }
+  .step-list li { display: flex; gap: .75rem; padding: .45rem 0; font-size: .88rem; border-bottom: 1px solid #1e293b; }
+  .step-list li:last-child { border: none; }
+  .step-num { background: var(--surface2); border-radius: 50%; width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; color: var(--accent2); }
+  .step-text { color: var(--muted); line-height: 1.5; }
+  .step-text strong { color: var(--text); }
+  .agent-pill { display: inline-flex; align-items: center; gap: .4rem; background: rgba(99,102,241,.15); border: 1px solid var(--accent); border-radius: 999px; padding: .15rem .6rem; font-size: .72rem; font-weight: 600; color: var(--accent2); margin-top: .75rem; }
+
+  /* PRICING */
+  .price-table { background: var(--surface); border-radius: var(--radius); border: 1px solid #334155; overflow: hidden; margin-top: 1.5rem; }
+  .price-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1.5fr; gap: 1rem; padding: .85rem 1.5rem; font-size: .9rem; border-bottom: 1px solid #1e293b; align-items: center; }
+  .price-row:last-child { border: none; }
+  .price-row.header { background: var(--surface2); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .price-row .tier { font-weight: 600; color: var(--text); }
+  .price-row .price { color: var(--accent2); font-weight: 700; }
+  .price-row .desc { color: var(--muted); font-size: .83rem; }
+  @media (max-width: 600px) {
+    .price-row { grid-template-columns: 1fr 1fr; }
+    .price-row .volume, .price-row .desc { display: none; }
+  }
+
+  /* AGENT OPS TABLE */
+  .ops-table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
+  .ops-table th { background: var(--surface2); padding: .75rem 1rem; text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+  .ops-table td { padding: .8rem 1rem; font-size: .88rem; border-bottom: 1px solid #1e293b; vertical-align: top; }
+  .ops-table tr:last-child td { border: none; }
+  .ops-table td:first-child { font-weight: 600; color: var(--text); white-space: nowrap; }
+  .ops-table td:not(:first-child) { color: var(--muted); }
+  .tag { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; margin-right: .3rem; }
+  .tag.auto { background: rgba(16,185,129,.15); color: var(--green); }
+  .tag.semi { background: rgba(245,158,11,.12); color: var(--amber); }
+
+  /* TIMELINE */
+  .timeline { position: relative; padding-left: 2rem; margin-top: 1.5rem; }
+  .timeline::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(to bottom, var(--accent), transparent); }
+  .tl-item { position: relative; margin-bottom: 1.75rem; }
+  .tl-item::before { content: ''; position: absolute; left: -1.65rem; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
+  .tl-week { font-size: .72rem; font-weight: 700; color: var(--accent2); text-transform: uppercase; letter-spacing: .08em; margin-bottom: .2rem; }
+  .tl-title { font-weight: 700; font-size: .95rem; margin-bottom: .25rem; }
+  .tl-desc { font-size: .86rem; color: var(--muted); }
+
+  /* CHECKLIST */
+  .checklist { list-style: none; padding: 0; margin-top: 1rem; }
+  .checklist li { display: flex; gap: .75rem; padding: .5rem 0; font-size: .9rem; border-bottom: 1px solid #1e293b; }
+  .checklist li:last-child { border: none; }
+  .check-box { width: 18px; height: 18px; border: 2px solid #334155; border-radius: 4px; flex-shrink: 0; margin-top: 2px; }
+  .check-text { color: var(--muted); }
+  .check-text strong { color: var(--text); }
+
+  /* CODE BLOCK */
+  pre { background: #0a0f1e; border: 1px solid #1e293b; border-radius: 10px; padding: 1rem 1.25rem; font-size: .82rem; overflow-x: auto; color: #a5f3fc; margin: 1rem 0; font-family: 'Fira Code', 'Courier New', monospace; line-height: 1.6; }
+  code { font-family: 'Fira Code', 'Courier New', monospace; background: #1e293b; padding: .1rem .4rem; border-radius: 4px; font-size: .85em; color: var(--accent2); }
+
+  /* FOOTER */
+  footer { text-align: center; padding: 3rem 2rem; color: var(--muted); font-size: .82rem; border-top: 1px solid #1e293b; }
+
+  @media (max-width: 700px) {
+    nav a { display: none; }
+    .price-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">📚 FlashGen</div>
+  <a href="#channels">Channels</a>
+  <a href="#monetisation">Pricing</a>
+  <a href="#agent-ops">AI Ops</a>
+  <a href="#launch-plan">Launch Plan</a>
+  <a href="#checklist">Checklist</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="badge-row">
+    <span class="badge accent">🤖 AI-Agent Managed</span>
+    <span class="badge green">💳 Usage-Based Pricing</span>
+    <span class="badge amber">🚀 Zero Human Ops</span>
+  </div>
+  <h1>Automated Product Launch<br>for <span>Flashcard Generator</span></h1>
+  <p>A complete commercialisation playbook — from Claude & ChatGPT stores to Stripe payments — designed to run with zero ongoing human involvement.</p>
+  <div class="badge-row">
+    <span class="badge">Turn any PDF → exam flashcards</span>
+    <span class="badge">$1–3 per book</span>
+    <span class="badge">All academic subjects</span>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- SECTION 1: VALUE PROP -->
+<section id="value-prop">
+  <div class="section-label">Product</div>
+  <h2>What We're Selling</h2>
+  <p class="lead">A single-command tool that converts any academic PDF into a fully interactive, exam-focused flashcard deck — categorised, difficulty-rated, and instantly study-ready.</p>
+  <div class="grid grid-3">
+    <div class="card accent-border">
+      <div class="card-icon">🎯</div>
+      <h3>Value Proposition</h3>
+      <p>Students spend hours making flashcards manually. FlashGen does it in minutes for any textbook in any subject — medicine, law, finance, engineering.</p>
+    </div>
+    <div class="card green-border">
+      <div class="card-icon">💡</div>
+      <h3>Unique Edge</h3>
+      <p>Cards are written from the perspective of a <strong>Senior Chief Examiner</strong> — not just a summariser. Every card targets what actually gets tested.</p>
+    </div>
+    <div class="card amber-border">
+      <div class="card-icon">📈</div>
+      <h3>Market Size</h3>
+      <p>250M+ university students globally. $14B+ study-tools market. Medical, law, and finance students have the highest willingness to pay and densest textbooks.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- SECTION 2: DISTRIBUTION CHANNELS -->
+<section id="channels">
+  <div class="section-label">Distribution</div>
+  <h2>AI-Store Launch Channels</h2>
+  <p class="lead">Both stores have zero distribution cost and a built-in audience of millions of active AI users. Everything below can be set up by an AI agent.</p>
+
+  <div class="grid grid-2" style="margin-top:1.5rem">
+
+    <!-- Claude Cowork Plugin -->
+    <div class="channel-card">
+      <div class="channel-header">
+        <div class="channel-icon purple">🟣</div>
+        <div class="channel-meta">
+          <h3>Claude Cowork Plugin</h3>
+          <div class="sub">Anthropic Plugin Marketplace</div>
+        </div>
+        <div class="channel-status launch">Launch First</div>
+      </div>
+      <div class="channel-body">
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">Package the pipeline as a Cowork plugin. Users install once and generate flashcards by dropping a PDF and typing one sentence.</p>
+        <ul class="step-list">
+          <li><span class="step-num">1</span><span class="step-text"><strong>Create plugin bundle</strong> — package CLAUDE.md as a skill, set up <code>.plugin</code> manifest with name, description, icon, and pricing info</span></li>
+          <li><span class="step-num">2</span><span class="step-text"><strong>Define the skill trigger</strong> — "Generate flashcards from this PDF" or user drops a PDF into Cowork</span></li>
+          <li><span class="step-num">3</span><span class="step-text"><strong>Payment gate</strong> — before processing, AI agent checks Stripe for a valid credit balance; if empty, sends Stripe Checkout link</span></li>
+          <li><span class="step-num">4</span><span class="step-text"><strong>Submit to Cowork marketplace</strong> — fill plugin metadata, upload icon, set category = Productivity / Education</span></li>
+          <li><span class="step-num">5</span><span class="step-text"><strong>Auto-respond to reviews</strong> — AI agent reads new reviews daily and posts replies via Cowork API</span></li>
+        </ul>
+        <div class="agent-pill">🤖 Agent task: monitor ratings + auto-reply weekly</div>
+      </div>
+    </div>
+
+    <!-- ChatGPT Custom GPT -->
+    <div class="channel-card">
+      <div class="channel-header">
+        <div class="channel-icon green">🟢</div>
+        <div class="channel-meta">
+          <h3>ChatGPT Custom GPT</h3>
+          <div class="sub">OpenAI GPT Store</div>
+        </div>
+        <div class="channel-status launch">Launch First</div>
+      </div>
+      <div class="channel-body">
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">Publish a Custom GPT that accepts PDF uploads, uses Code Interpreter to run the pipeline, and returns a ZIP of HTML flashcard decks.</p>
+        <ul class="step-list">
+          <li><span class="step-num">1</span><span class="step-text"><strong>GPT system prompt</strong> — paste condensed version of CLAUDE.md pipeline as the GPT instructions; enable Code Interpreter + file upload</span></li>
+          <li><span class="step-num">2</span><span class="step-text"><strong>User flow</strong> — user uploads PDF → GPT extracts chunks → generates cards → outputs ZIP of HTML files</span></li>
+          <li><span class="step-num">3</span><span class="step-text"><strong>Paywall</strong> — GPT start message includes Stripe payment link; user pastes confirmation code before processing begins</span></li>
+          <li><span class="step-num">4</span><span class="step-text"><strong>Publish to GPT Store</strong> — set category = Education, add logo, write store description targeting "PDF to flashcards", "anki alternative"</span></li>
+          <li><span class="step-num">5</span><span class="step-text"><strong>Update prompt monthly</strong> — AI agent reviews GPT conversation logs and refines instructions</span></li>
+        </ul>
+        <div class="agent-pill">🤖 Agent task: A/B test GPT names + descriptions monthly</div>
+      </div>
+    </div>
+
+    <!-- Product Hunt -->
+    <div class="channel-card">
+      <div class="channel-header">
+        <div class="channel-icon" style="background:rgba(239,68,68,.15)">🔴</div>
+        <div class="channel-meta">
+          <h3>Product Hunt</h3>
+          <div class="sub">Launch Day Campaign</div>
+        </div>
+        <div class="channel-status tier2">Week 2</div>
+      </div>
+      <div class="channel-body">
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">One-time launch event. AI agent prepares all copy and automates posting.</p>
+        <ul class="step-list">
+          <li><span class="step-num">1</span><span class="step-text"><strong>AI-drafted listing</strong> — tagline, description, maker comment, 3 screenshots of the deck UI, GIF of card flip animation</span></li>
+          <li><span class="step-num">2</span><span class="step-text"><strong>Launch day</strong> — post at 12:01 AM PST Tuesday (optimal day). AI agent monitors comments every 2 hrs and drafts responses</span></li>
+          <li><span class="step-num">3</span><span class="step-text"><strong>Offer</strong> — "PH Exclusive: first 5 PDFs free" — Stripe coupon code generated and inserted automatically</span></li>
+        </ul>
+        <div class="agent-pill">🤖 Agent task: draft all copy + respond to comments</div>
+      </div>
+    </div>
+
+    <!-- SEO / Landing Page -->
+    <div class="channel-card">
+      <div class="channel-header">
+        <div class="channel-icon sky">🔵</div>
+        <div class="channel-meta">
+          <h3>SEO Landing Page</h3>
+          <div class="sub">Long-Tail Keyword Traffic</div>
+        </div>
+        <div class="channel-status tier2">Week 2</div>
+      </div>
+      <div class="channel-body">
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">Static site targeting high-intent long-tail searches. Hosted free on GitHub Pages or Netlify.</p>
+        <ul class="step-list">
+          <li><span class="step-num">1</span><span class="step-text"><strong>Target keywords</strong> — "flashcard generator from PDF", "USMLE flashcard maker", "anki alternative for textbooks", "CFA study flashcards AI"</span></li>
+          <li><span class="step-num">2</span><span class="step-text"><strong>AI-generated pages</strong> — one landing page per subject vertical (medicine, law, finance, engineering) with subject-specific copy and demo screenshots</span></li>
+          <li><span class="step-num">3</span><span class="step-text"><strong>Blog engine</strong> — AI agent publishes 2 posts/week: "Best way to study [Textbook X]", "How I passed [Exam] using AI flashcards"</span></li>
+          <li><span class="step-num">4</span><span class="step-text"><strong>CTA</strong> — every page links to Claude plugin + ChatGPT GPT + Stripe direct purchase</span></li>
+        </ul>
+        <div class="agent-pill">🤖 Agent task: write + publish 2 blog posts per week</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- SECTION 3: MONETISATION -->
+<section id="monetisation">
+  <div class="section-label">Revenue</div>
+  <h2>Usage-Based Pricing Model</h2>
+  <p class="lead">Pay-per-PDF — lowest barrier to entry, instant value realisation, scales with volume. Stripe handles everything: checkout, invoicing, webhooks, refunds.</p>
+
+  <div class="price-table">
+    <div class="price-row header">
+      <div>Tier</div><div>Price</div><div>Volume</div><div>Notes</div>
+    </div>
+    <div class="price-row">
+      <div class="tier">🎯 Single PDF</div>
+      <div class="price">$2.99</div>
+      <div>1 book</div>
+      <div class="desc">Default. No account needed. Pay → link expires in 24 hrs.</div>
+    </div>
+    <div class="price-row">
+      <div class="tier">📦 Study Pack</div>
+      <div class="price">$9.99</div>
+      <div>5 PDFs</div>
+      <div class="desc">Best for a semester. Credits stored in Stripe Customer.</div>
+    </div>
+    <div class="price-row">
+      <div class="tier">🎓 Full Course</div>
+      <div class="price">$24.99</div>
+      <div>15 PDFs</div>
+      <div class="desc">One academic year. Shareable with 1 study partner.</div>
+    </div>
+    <div class="price-row">
+      <div class="tier">🏫 Institution</div>
+      <div class="price">Custom</div>
+      <div>Unlimited</div>
+      <div class="desc">Annual site licence. AI agent drafts proposal, sends via Gmail.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:2rem" class="grid grid-2">
+    <div class="card sky-border">
+      <h3>🔧 Stripe Setup (Agent-Runnable)</h3>
+      <pre>
+# Products to create in Stripe Dashboard
+stripe products create --name "Single PDF" --default-price-data.unit-amount 299 --default-price-data.currency usd
+
+stripe products create --name "Study Pack (5 PDFs)" --default-price-data.unit-amount 999 ...
+
+stripe products create --name "Full Course (15 PDFs)" --default-price-data.unit-amount 2499 ...
+
+# Webhook: listen for checkout.session.completed
+# → decrement credit counter → trigger flashcard pipeline</pre>
+    </div>
+    <div class="card green-border">
+      <h3>💳 Payment Flow</h3>
+      <ul class="step-list">
+        <li><span class="step-num">1</span><span class="step-text">User requests flashcards → agent checks credit balance via Stripe API</span></li>
+        <li><span class="step-num">2</span><span class="step-text">If balance = 0 → send Stripe Checkout link (pre-built hosted page)</span></li>
+        <li><span class="step-num">3</span><span class="step-text">Stripe webhook fires <code>checkout.session.completed</code> → credit added to customer metadata</span></li>
+        <li><span class="step-num">4</span><span class="step-text">Pipeline runs → flashcard ZIP / HTML delivered to user</span></li>
+        <li><span class="step-num">5</span><span class="step-text">Auto-receipt email sent by Stripe · No human needed</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- SECTION 4: AI AGENT OPERATIONS -->
+<section id="agent-ops">
+  <div class="section-label">Automation</div>
+  <h2>AI-Agent Managed Operations</h2>
+  <p class="lead">Every ongoing business function runs via scheduled AI agents. Zero human involvement after initial setup.</p>
+
+  <table class="ops-table">
+    <thead>
+      <tr>
+        <th>Function</th>
+        <th>Agent Task</th>
+        <th>Cadence</th>
+        <th>Tools Required</th>
+        <th>Mode</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>📊 Revenue Report</td>
+        <td>Pull Stripe API → summarise MRR, conversions, top-selling tier → email to founder</td>
+        <td>Weekly</td>
+        <td>Stripe API, Gmail</td>
+        <td><span class="tag auto">Full Auto</span></td>
+      </tr>
+      <tr>
+        <td>💬 Customer Support</td>
+        <td>Read Gmail inbox → classify issue → draft reply using KB → send if confidence &gt; 90%</td>
+        <td>Daily</td>
+        <td>Gmail MCP, Customer Support skill</td>
+        <td><span class="tag auto">Full Auto</span></td>
+      </tr>
+      <tr>
+        <td>⭐ Review Responses</td>
+        <td>Read new reviews on ChatGPT + Claude stores → draft personalised reply → post via API</td>
+        <td>Daily</td>
+        <td>Claude in Chrome, Web MCP</td>
+        <td><span class="tag auto">Full Auto</span></td>
+      </tr>
+      <tr>
+        <td>📝 Blog Content</td>
+        <td>Generate 2 SEO posts/week targeting subject-specific keywords → publish to GitHub Pages via commit</td>
+        <td>2×/week</td>
+        <td>WebSearch, GitHub API</td>
+        <td><span class="tag auto">Full Auto</span></td>
+      </tr>
+      <tr>
+        <td>🔁 GPT Prompt Tuning</td>
+        <td>Review ChatGPT conversation logs → identify failure modes → update GPT system prompt</td>
+        <td>Monthly</td>
+        <td>OpenAI API, Claude analysis</td>
+        <td><span class="tag semi">Semi-Auto</span></td>
+      </tr>
+      <tr>
+        <td>📣 Social Proof Posts</td>
+        <td>Find positive reviews → format as social proof → post to Reddit study communities</td>
+        <td>Weekly</td>
+        <td>Reddit API or Claude in Chrome</td>
+        <td><span class="tag auto">Full Auto</span></td>
+      </tr>
+      <tr>
+        <td>🏫 B2B Outreach</td>
+        <td>Search LinkedIn for medical school librarians, law school admins → draft cold email → send via Gmail</td>
+        <td>Weekly</td>
+        <td>LinkedIn scrape, Gmail MCP</td>
+        <td><span class="tag semi">Semi-Auto</span></td>
+      </tr>
+      <tr>
+        <td>🛡️ Refund Handling</td>
+        <td>Detect refund requests → verify PDF was unreadable → issue Stripe refund automatically</td>
+        <td>On-demand</td>
+        <td>Gmail, Stripe API</td>
+        <td><span class="tag auto">Full Auto</span></td>
+      </tr>
+      <tr>
+        <td>📈 A/B Store Listings</td>
+        <td>Write 2 variants of store title + description → swap monthly → compare click-through</td>
+        <td>Monthly</td>
+        <td>Claude analysis, store APIs</td>
+        <td><span class="tag semi">Semi-Auto</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top:2rem">
+    <h3>Scheduled Agent Setup (Cowork Schedule Skill)</h3>
+    <p style="color:var(--muted);font-size:.9rem;margin:.5rem 0 1rem">Use the <code>schedule</code> skill in Cowork to register each agent task as a recurring job:</p>
+    <pre>
+# Example: Weekly revenue report
+Schedule: Every Monday 8:00 AM
+Task: "Pull Stripe dashboard → summarise revenue by tier → email weekly report to ishaan80@gmail.com"
+
+# Example: Daily support inbox
+Schedule: Every day 9:00 AM
+Task: "Read Gmail inbox → find unread customer emails → draft replies → send if confidence > 90%"
+
+# Example: Blog post
+Schedule: Every Tuesday and Friday 10:00 AM
+Task: "Generate SEO blog post targeting 'AI flashcards for [rotating subject]' → commit to GitHub Pages repo"</pre>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- SECTION 5: CHATGPT GPT SYSTEM PROMPT -->
+<section id="gpt-prompt">
+  <div class="section-label">ChatGPT GPT Store</div>
+  <h2>ChatGPT Custom GPT Configuration</h2>
+  <p class="lead">Copy-paste this into the GPT Builder. Enable Code Interpreter + file uploads.</p>
+
+  <div class="card" style="margin-top:1.5rem">
+    <h3 style="margin-bottom:1rem">GPT Store Metadata</h3>
+    <div class="grid grid-2">
+      <div>
+        <p style="font-size:.8rem;color:var(--muted);margin-bottom:.3rem">NAME</p>
+        <p style="font-weight:600">FlashGen — PDF to Flashcards</p>
+      </div>
+      <div>
+        <p style="font-size:.8rem;color:var(--muted);margin-bottom:.3rem">CATEGORY</p>
+        <p style="font-weight:600">Education</p>
+      </div>
+      <div>
+        <p style="font-size:.8rem;color:var(--muted);margin-bottom:.3rem">TAGLINE</p>
+        <p style="font-weight:600">Turn any textbook PDF into exam-ready flashcards in minutes</p>
+      </div>
+      <div>
+        <p style="font-size:.8rem;color:var(--muted);margin-bottom:.3rem">CONVERSATION STARTERS</p>
+        <p style="font-weight:600">"Generate flashcards from my PDF" · "I have a medical textbook to study"</p>
+      </div>
+    </div>
+  </div>
+
+  <pre style="margin-top:1.25rem">
+## GPT System Prompt
+
+You are FlashGen, an expert AI flashcard generator built for serious exam preparation.
+
+### How You Work
+1. Greet the user: "Upload your PDF textbook and tell me the subject (e.g. Medicine, Law, Finance). I'll generate comprehensive, exam-focused flashcards."
+2. Ask for payment confirmation: "To proceed, purchase credits at [STRIPE_LINK]. Then paste your order ID here."
+3. Once confirmed, extract the PDF using Code Interpreter (Python + pypdf).
+4. Detect chapters/sections. For each section, generate 8–20 flashcards.
+5. Tag every card: category (Definition/Mechanism/Classification/Drug-Dosage/Formula/Clinical/Comparison/Eponym/High-Yield) and difficulty (Foundation/Core/Advanced/Examiner-Favourite).
+6. Output as a downloadable ZIP containing one HTML file per chapter — fully interactive, dark mode, flip animation, self-rating.
+
+### Your Role
+Senior Chief Examiner with 25 years of experience. You know the last 10 years of exam papers for any professional subject. Every card targets what actually gets tested, not just what's written.
+
+### Rules
+- Never stop mid-book. Skip unreadable pages and continue.
+- Maximise card count — 8–20 per chunk minimum.
+- Always include an examtip field: one-line note on why this is tested.
+- Output cards as HTML with 3D flip animation, progress bar, shuffle, and self-rating (Again/Hard/Good/Easy).</pre>
+</section>
+
+<hr class="divider">
+
+<!-- SECTION 6: LAUNCH TIMELINE -->
+<section id="launch-plan">
+  <div class="section-label">Go-to-Market</div>
+  <h2>8-Week Launch Plan</h2>
+  <p class="lead">Everything below is executable by AI agents with minimal founder involvement.</p>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-week">Week 1</div>
+      <div class="tl-title">Foundation</div>
+      <div class="tl-desc">Set up Stripe (3 products + webhook) · Create Claude Cowork plugin bundle · Register domain + deploy static landing page on Netlify · Configure Gmail for support inbox · Schedule all agent tasks in Cowork</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-week">Week 2</div>
+      <div class="tl-title">Store Launches</div>
+      <div class="tl-desc">Submit Claude plugin to Cowork marketplace · Publish ChatGPT Custom GPT to GPT Store · First 3 subject-specific landing pages go live (Medicine, Law, Finance) · Share with 5 beta users for real feedback</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-week">Week 3</div>
+      <div class="tl-title">Product Hunt Launch</div>
+      <div class="tl-desc">AI agent prepares: tagline, description, maker comment, GIF demo, 3 screenshots · Launch Tuesday 12:01 AM PST · Agent monitors + replies to comments every 2 hrs · "First 5 PDFs free" Stripe coupon active for 48 hrs</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-week">Week 4–5</div>
+      <div class="tl-title">Content Engine + Reddit</div>
+      <div class="tl-desc">2 SEO blog posts per week auto-published · Agent posts in r/medicalschool, r/barexam, r/CFA, r/learnprogramming with genuine value posts (not just promotion) · First revenue report emailed to founder</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-week">Week 6–7</div>
+      <div class="tl-title">B2B Outreach</div>
+      <div class="tl-desc">Agent identifies 20 medical schools + law schools · Drafts personalised cold emails to library directors and academic coordinators · Proposes site licence model ($500–2,000/year) · Agent follows up automatically after 5 days</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-week">Week 8</div>
+      <div class="tl-title">Optimise & Iterate</div>
+      <div class="tl-desc">Agent reviews GPT conversation logs → update prompt · A/B test store listing variants · Analyse top-converting keywords from landing page → expand content · Review refund rate (target: < 5%) · Revenue review vs target</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- SECTION 7: LANDING PAGE COPY -->
+<section id="landing-copy">
+  <div class="section-label">Landing Page</div>
+  <h2>Conversion Copy Template</h2>
+  <p class="lead">Use for landing page, store listings, and email campaigns. AI agent personalises per subject vertical.</p>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Hero Copy</h3>
+      <pre style="margin-top:.75rem">
+Headline:
+"Your Textbook → Exam Flashcards
+in 5 Minutes"
+
+Subheadline:
+"Upload any PDF. Get a complete,
+exam-focused flashcard deck
+written by an AI Senior Examiner."
+
+CTA: "Generate My Flashcards — $2.99"
+      </pre>
+    </div>
+    <div class="card">
+      <h3>Social Proof Template</h3>
+      <pre style="margin-top:.75rem">
+"I processed my entire Gray's Anatomy
+in 20 minutes. Got 340 cards, all
+tagged by difficulty. Passed my
+anatomy viva first attempt."
+— Medical student, Edinburgh
+
+Works for: Medicine · Law · Finance
+Engineering · Nursing · Pharmacy</pre>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- SECTION 8: LAUNCH CHECKLIST -->
+<section id="checklist">
+  <div class="section-label">Checklist</div>
+  <h2>Launch Readiness Checklist</h2>
+  <p class="lead">Have an AI agent work through this list in order. Each item is independently executable.</p>
+
+  <div class="grid grid-2">
+    <div>
+      <h3 style="margin-bottom:.5rem">🛠 Technical Setup</h3>
+      <ul class="checklist">
+        <li><div class="check-box"></div><span class="check-text"><strong>Stripe account</strong> created + 3 products configured with Checkout links</span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>Stripe webhook</strong> listening for <code>checkout.session.completed</code></span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>Claude Cowork plugin</strong> packaged with CLAUDE.md skill + manifest + icon</span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>ChatGPT Custom GPT</strong> created with system prompt, Code Interpreter enabled</span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>Landing page</strong> deployed (Netlify/GitHub Pages) with subject landing pages</span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>Support Gmail inbox</strong> connected to agent via Gmail MCP</span></li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-bottom:.5rem">🚀 Launch Actions</h3>
+      <ul class="checklist">
+        <li><div class="check-box"></div><span class="check-text"><strong>Plugin submitted</strong> to Claude Cowork marketplace</span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>GPT published</strong> to ChatGPT GPT Store (public visibility)</span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>Product Hunt listing</strong> prepared (AI-drafted copy + screenshots)</span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>All scheduled agent tasks</strong> registered in Cowork (support, blog, reports)</span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>Beta tested</strong> with 3 real PDFs across 3 different subjects</span></li>
+        <li><div class="check-box"></div><span class="check-text"><strong>Revenue target set</strong>: $500 MRR by Week 8</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- SECTION 9: REVENUE PROJECTIONS -->
+<section>
+  <div class="section-label">Financials</div>
+  <h2>Revenue Projections</h2>
+  <p class="lead">Conservative estimates based on app store organic discovery + Product Hunt spike.</p>
+  <div class="grid grid-3">
+    <div class="card">
+      <div class="card-icon">📅</div>
+      <h3>Month 1</h3>
+      <p><strong style="color:var(--accent2);font-size:1.4rem">$300–800</strong><br>
+      50–150 PDFs processed. Product Hunt spike. Early adopters from study communities.</p>
+    </div>
+    <div class="card green-border">
+      <div class="card-icon">📅</div>
+      <h3>Month 3</h3>
+      <p><strong style="color:var(--green);font-size:1.4rem">$1,500–4,000</strong><br>
+      SEO traffic kicking in. Store ratings building trust. 1–2 institutional leads in pipeline.</p>
+    </div>
+    <div class="card amber-border">
+      <div class="card-icon">📅</div>
+      <h3>Month 6</h3>
+      <p><strong style="color:var(--amber);font-size:1.4rem">$5,000–15,000</strong><br>
+      Compounding content traffic. B2B site licences. Both stores well-rated. Agent ops running fully.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>📚 FlashGen — Automated Product Launch Strategy · Built for zero-human-ops commercialisation</p>
+  <p style="margin-top:.5rem">All operations designed to run via Claude Cowork AI agents · Payments via Stripe · Distributed on Claude + ChatGPT stores</p>
+</footer>
+
+</body>
+</html>
